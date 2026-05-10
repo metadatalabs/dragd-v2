@@ -40,5 +40,5 @@ jobs:
             docker load < dragd.tar
             docker stop dragd
             docker rm dragd
-            docker run --net="host" -d --name="dragd" dragd
+            docker run --restart unless-stopped --net="host" -d --name="dragd" dragd
             docker system prune -f
