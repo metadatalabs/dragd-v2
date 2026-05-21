@@ -12,28 +12,52 @@ then
     exit 1
 fi
 
-# create nginx config file
-
-echo """server {
+# create nginx config file for challenge
+echo "server {
+    listen 80;
     server_name $DOMAIN;
-    location / {
-        proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
-        proxy_set_header Host \$http_host;
-        proxy_set_header X-NginX-Proxy true;
-
-        proxy_pass http://127.0.0.1:3000;
-        proxy_redirect off;
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
     }
-}
-""" > /etc/nginx/sites-enabled/$DOMAIN
-
-# provision certificate for new domain
-certbot --nginx -d $DOMAIN
+}" > ./nginx-conf/$DOMAIN.conf
 
 # reload nginx
-systemctl reload nginx
+docker-compose exec nginx nginx -s reload
 
+# provision certificate for new domain
+docker-compose run --rm certbot certonly --webroot --webroot-path /var/www/certbot -d $DOMAIN
 
-# use this to get wildcard cert for dra.gd
-# certbot --server https://acme-v02.api.letsencrypt.org/directory -d '*.dra.gd --manual --preferred-challenges dns-01 certonly
+# remove temporary nginx config
+rm ./nginx-conf/$DOMAIN.conf
+
+# create final nginx config
+echo "server {
+    listen 80;
+    server_name $DOMAIN;
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    server_name $DOMAIN;
+
+    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+
+    location / {
+        proxy_pass http://web:3000;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}" > ./nginx-conf/$DOMAIN.conf
+
+# reload nginx
+docker-compose exec nginx nginx -s reload
+
