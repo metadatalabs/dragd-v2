@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="description" content="Deploy HTMLFactory with MetaMask.">
+    <title>dra.gd — Deploy HTMLFactory</title>
+    <script type="module" crossorigin src="./assets/factory-Bgk774vY.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/factory-D8xR7ukw.css">
+  </head>
+  <body>
+    <header><a href="./">dra.gd</a><span>HTMLFactory deployer</span></header>
+    <main>
+      <section>
+        <p class="eyebrow">Factory / Deploy</p>
+        <h1>Deploy HTMLFactory</h1>
+        <p>Deploy one HTMLFactory contract to the selected network.</p>
+        <label>Network<select id="chain"></select></label>
+        <div class="actions">
+          <button id="connect">Connect MetaMask</button>
+          <button id="deploy" disabled>Deploy HTMLFactory <span>↗</span></button>
+        </div>
+        <output id="status">Connect MetaMask to continue.</output>
+        <a id="result" hidden target="_blank" rel="noreferrer"></a>
+      </section>
+    </main>
+    <footer><span>dra.gd</span><a href="./">Publisher</a></footer>
+  </body>
+</html>

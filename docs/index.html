@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <meta name="description" content="Publish HTML on Ethereum.">
+    <title>dra.gd — Publish HTML on Ethereum</title>
+    <script type="module" crossorigin src="./assets/index-CXy14cSj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DV_AXcu8.css">
+  </head>
+  <body>
+    <header class="nav">
+      <a class="wordmark" href="./" aria-label="dra.gd home">dra.gd</a>
+      <button id="wallet-button"><i></i><span>Connect</span></button>
+    </header>
+
+    <aside id="wallet-panel" hidden>
+      <div class="wallet-panel-head"><strong>Wallet</strong><button id="wallet-close" aria-label="Close">×</button></div>
+      <div id="wallet-account">The wallet is not connected.</div>
+      <label class="wallet-field">Network<select id="chain-select"></select></label>
+      <label class="wallet-field">Read RPC<select id="rpc-select"></select></label>
+      <div id="rpc-state">The public RPC reads data. The wallet sends transactions.</div>
+      <div id="provider-list"></div>
+      <button id="disconnect-button" hidden>Disconnect</button>
+    </aside>
+
+    <main>
+      <section class="hero">
+        <p>Publish one self-contained HTML file on Ethereum.</p>
+      </section>
+
+      <section class="workspace" aria-label="HTML publisher">
+        <div class="panel publish-panel">
+          <div class="step-heading"><span class="step-number">01</span><div><h2>Select HTML</h2><p>Put all assets in the file. Maximum size: 24 KB.</p></div></div>
+          <label id="dropzone" for="file-input">
+            <input id="file-input" type="file" accept=".html,text/html">
+            <span class="upload-icon" aria-hidden="true">↑</span>
+            <strong id="file-title">Drop an HTML file here</strong>
+            <span id="file-subtitle">or select a file</span>
+          </label>
+          <div class="meter-row" aria-live="polite"><div class="meter"><span id="meter-fill"></span></div><span id="byte-count">0 / 24,576 B</span></div>
+
+          <div class="step-heading deploy-heading"><span class="step-number">02</span><div><h2>Publish</h2><p id="network-label"></p></div></div>
+          <button id="deploy-button" disabled><span id="deploy-label">Select a file</span><span aria-hidden="true">↗</span></button>
+          <p id="status" role="status"></p>
+
+          <section class="pages"><h2>My pages</h2><div id="viewer-list"></div></section>
+        </div>
+
+        <div class="panel preview-panel">
+          <form id="viewer-form">
+            <span class="contract-prefix">web3://</span>
+            <input id="viewer-input" aria-label="HTMLViewer address" autocomplete="off" spellcheck="false" placeholder="HTMLViewer address">
+            <button>Load</button>
+            <span id="preview-state"><i></i> No preview</span>
+          </form>
+          <div id="empty-preview"><p>Select an HTML file or enter<br>an HTMLViewer address.</p></div>
+          <iframe id="preview" title="Local HTML preview" sandbox="allow-scripts" hidden></iframe>
+        </div>
+      </section>
+
+    </main>
+
+    <footer><span>dra.gd</span><nav><a href="?viewer=0x000000000A4A4F895734cF70700b6F84AadbcA6C&chain=1">zSwap</a><a href="https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787">Etherscan</a><a href="https://x.com/prnth_">Support</a></nav></footer>
+  </body>
+</html>

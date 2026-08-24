@@ -3,7 +3,7 @@ import { publishHTML } from "../deploy.mjs";
 import "./styles.css";
 
 const MAX_HTML_BYTES = 24_576;
-const HTML_FACTORY_ADDRESS = import.meta.env.VITE_HTML_FACTORY_ADDRESS ?? "";
+const HTML_FACTORY_ADDRESS = import.meta.env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787";
 const DEFAULT_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11_155_111);
 const HTML_SELECTOR = "0x33c34ac3";
 const VERSION_SELECTOR = "0x54fd4d50";

@@ -56,7 +56,7 @@ describe("HTMLFactory", function () {
 
   it("deploys the built dra.gd app and returns it byte-for-byte", async function () {
     const { factory } = await fixture();
-    const app = await readFile(new URL("../dist/onchain.html", import.meta.url));
+    const app = await readFile(new URL("../docs/onchain.html", import.meta.url));
     const { created, viewer } = await deployViewer(factory, app.toString("utf8"));
 
     assert.ok(app.length <= 24_576);

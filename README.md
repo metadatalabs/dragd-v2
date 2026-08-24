@@ -47,9 +47,15 @@ The returned HTML controls the domain page. Use a separate origin. Load only HTM
 npm run build:onchain
 ```
 
-This command creates `dist/onchain.html`. The file contains all HTML, CSS, and JavaScript. The command stops with an error if the file is larger than 24,576 bytes.
+This command creates `docs/onchain.html`. The file contains all HTML, CSS, and JavaScript. The command stops with an error if the file is larger than 24,576 bytes.
 
-The build also creates `dist/gateway.html`. Host this file with the main site to provide the gateway generator.
+The build also creates `docs/index.html`, `docs/factory.html`, and `docs/gateway.html`.
+
+## Publish with GitHub Pages
+
+Run `npm run build:onchain` and commit the `docs` folder. In the GitHub repository settings, open **Pages**. Select **Deploy from a branch**, select the branch, and select `/docs` as the folder.
+
+The build uses relative links. It works at a GitHub project URL or a custom domain.
 
 ## Test the contracts and application
 
