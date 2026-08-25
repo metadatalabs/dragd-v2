@@ -13,6 +13,8 @@ The browser application does not use a backend. It shows a local preview and app
 
 Ethereum mainnet HTMLFactory: [`0xff228259deeedba7047c758cf5b798bdb0f70787`](https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787)
 
+Arbitrum One HTMLFactory: [`0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f`](https://arbiscan.io/address/0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f)
+
 ## Run the application
 
 Install Node.js 20 or later. Then run these commands:
@@ -23,7 +25,7 @@ cp .env.example .env
 npm run dev
 ```
 
-You can open the application without a wallet or an HTMLFactory. To publish HTML, set `VITE_HTML_FACTORY_ADDRESS` in `.env`. `VITE_CHAIN_ID` selects the default network. The network widget selects the network that dra.gd uses to read and publish. HTMLFactory must exist at the configured address on that network.
+You can open the application without a wallet or an HTMLFactory. `VITE_HTML_FACTORY_ADDRESS` sets the Ethereum factory. `VITE_ARBITRUM_HTML_FACTORY_ADDRESS` sets the Arbitrum factory. `VITE_CHAIN_ID` selects the default network. The network widget selects the network that dra.gd uses to read and publish.
 
 Open `/factory.html` to connect MetaMask and deploy HTMLFactory. The build generates the deployment bytecode from `contracts/HTMLFactory.sol`.
 

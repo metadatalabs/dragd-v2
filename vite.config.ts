@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   process.env.VITE_HTML_FACTORY_ADDRESS ||= env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787";
+  process.env.VITE_ARBITRUM_HTML_FACTORY_ADDRESS ||= env.VITE_ARBITRUM_HTML_FACTORY_ADDRESS || "0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f";
   process.env.VITE_BLOCK_EXPLORER_URL ||= env.VITE_BLOCK_EXPLORER_URL || "https://etherscan.io";
   return {
     base: "./",

@@ -3,7 +3,10 @@ import { publishHTML } from "../deploy.mjs";
 import "./styles.css";
 
 const MAX_HTML_BYTES = 24_576;
-const HTML_FACTORY_ADDRESS = import.meta.env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787";
+const HTML_FACTORIES: Record<number, string> = {
+  1: import.meta.env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787",
+  42_161: import.meta.env.VITE_ARBITRUM_HTML_FACTORY_ADDRESS || "0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f",
+};
 const DEFAULT_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11_155_111);
 const HTML_SELECTOR = "0x33c34ac3";
 const VERSION_SELECTOR = "0x54fd4d50";
@@ -144,18 +147,19 @@ async function testRpc() {
 async function deploy() {
   if (busy || !html) return;
   if (!wallet.account) { walletPanel.hidden = false; renderWalletPanel(); return; }
-  if (!validAddress(HTML_FACTORY_ADDRESS)) return setError("Set VITE_HTML_FACTORY_ADDRESS.");
   busy = true;
   renderDeployButton();
   try {
     const chainId = wallet.selectedChainId;
+    const factory = HTML_FACTORIES[chainId];
+    if (!validAddress(factory)) throw new Error(`HTMLFactory is not configured on ${chainName(chainId)}.`);
     if (wallet.chainId !== chainId) await wallet.switchChain(chainId);
-    if (await wallet.read<string>("eth_getCode", [HTML_FACTORY_ADDRESS, "latest"]) === "0x") throw new Error(`HTMLFactory is not deployed on ${chainName(chainId)}.`);
+    if (await wallet.read<string>("eth_getCode", [factory, "latest"]) === "0x") throw new Error(`HTMLFactory is not deployed on ${chainName(chainId)}.`);
     clearStatus();
     const selected = selectedViewer;
     const result = await publishHTML({
       html,
-      factory: HTML_FACTORY_ADDRESS,
+      factory,
       viewer: selected,
       onStatus: (message) => { status.textContent = `${message} Approve the transaction.`; },
       transact: async (transaction) => {

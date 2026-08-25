@@ -4,7 +4,8 @@ Use dra.gd to publish one complete HTML file as Ethereum contract bytecode. The 
 
 ## Contracts
 
-- HTMLFactory: `0xff228259deeedba7047c758cf5b798bdb0f70787` on Ethereum mainnet.
+- Ethereum mainnet HTMLFactory: `0xff228259deeedba7047c758cf5b798bdb0f70787`.
+- Arbitrum One HTMLFactory: `0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f`.
 - HTML contains the exact HTML bytes as runtime bytecode.
 - HTMLViewer owns a current HTML address and its version history. Call `html()` to read the current document.
 
