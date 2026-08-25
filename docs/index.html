@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width">
     <meta name="description" content="Publish HTML on Ethereum.">
     <title>dra.gd — Publish HTML on Ethereum</title>
-    <script type="module" crossorigin src="./assets/index-CXy14cSj.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DV_AXcu8.css">
+    <script type="module" crossorigin src="./assets/index-C8uAbUON.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ByIc4hsx.css">
   </head>
   <body>
     <header class="nav">
@@ -31,7 +31,6 @@
 
       <section class="workspace" aria-label="HTML publisher">
         <div class="panel publish-panel">
-          <div class="step-heading"><span class="step-number">01</span><div><h2>Select HTML</h2><p>Put all assets in the file. Maximum size: 24 KB.</p></div></div>
           <label id="dropzone" for="file-input">
             <input id="file-input" type="file" accept=".html,text/html">
             <span class="upload-icon" aria-hidden="true">↑</span>
@@ -40,8 +39,8 @@
           </label>
           <div class="meter-row" aria-live="polite"><div class="meter"><span id="meter-fill"></span></div><span id="byte-count">0 / 24,576 B</span></div>
 
-          <div class="step-heading deploy-heading"><span class="step-number">02</span><div><h2>Publish</h2><p id="network-label"></p></div></div>
-          <button id="deploy-button" disabled><span id="deploy-label">Select a file</span><span aria-hidden="true">↗</span></button>
+          <p id="network-label"></p>
+          <button id="deploy-button" disabled><span id="deploy-label">Publish</span><span aria-hidden="true">↗</span></button>
           <p id="status" role="status"></p>
 
           <section class="pages"><h2>My pages</h2><div id="viewer-list"></div></section>
@@ -61,6 +60,6 @@
 
     </main>
 
-    <footer><span>dra.gd</span><nav><a href="?viewer=0x000000000A4A4F895734cF70700b6F84AadbcA6C&chain=1">zSwap</a><a href="https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787">Etherscan</a><a href="https://x.com/prnth_">Support</a></nav></footer>
+    <footer><nav><a href="./gateway.html">Gateway</a><a href="./factory.html">Factory</a></nav><nav><a href="?viewer=0x000000000A4A4F895734cF70700b6F84AadbcA6C&chain=1">zSwap</a><a href="https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787">Etherscan</a><a href="https://x.com/prnth_">Support</a></nav></footer>
   </body>
 </html>

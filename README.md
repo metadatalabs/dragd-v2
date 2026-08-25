@@ -49,7 +49,7 @@ npm run build:onchain
 
 This command creates `docs/onchain.html`. The file contains all HTML, CSS, and JavaScript. The command stops with an error if the file is larger than 24,576 bytes.
 
-The build also creates `docs/index.html`, `docs/factory.html`, and `docs/gateway.html`.
+The build also creates `docs/index.html`, `docs/factory.html`, `docs/gateway.html`, `docs/AGENTS.md`, and `docs/deploy.mjs`. The published `deploy.mjs` is an exact copy of the module that the browser application uses.
 
 ## Publish with GitHub Pages
 
@@ -96,7 +96,7 @@ export RPC_URL=https://ethereum-sepolia-rpc.publicnode.com
 export PRIVATE_KEY=0x...
 export HTML_FACTORY_ADDRESS=0x...
 
-curl -fsSL https://raw.githubusercontent.com/metadatalabs/dragd-v2/main/deploy.mjs \
+curl -fsSL https://dra.gd/deploy.mjs \
   | node --input-type=module - ./index.html
 ```
 
@@ -106,11 +106,13 @@ To revise HTML, set the HTMLViewer address and run the same command:
 
 ```bash
 export VIEWER_ADDRESS=0x...
-curl -fsSL https://raw.githubusercontent.com/metadatalabs/dragd-v2/main/deploy.mjs \
+curl -fsSL https://dra.gd/deploy.mjs \
   | node --input-type=module - ./index.html
 ```
 
-The command reads `DEPLOYER_PRIVATE_KEY` if `PRIVATE_KEY` is not set. Do not put a private key in the command or in the HTML file. Use a test wallet first.
+Before the custom domain is active, use `https://metadatalabs.github.io/dragd-v2/deploy.mjs`. The command reads `DEPLOYER_PRIVATE_KEY` if `PRIVATE_KEY` is not set. Do not put a private key in the command or in the HTML file. Use a test wallet first.
+
+Agent-readable instructions are available at `https://dra.gd/AGENTS.md` or `https://metadatalabs.github.io/dragd-v2/AGENTS.md`.
 
 ## Read and revise HTML
 

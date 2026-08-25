@@ -205,7 +205,7 @@ function renderWalletPanel() {
 
 function renderDeployButton() {
   deployButton.disabled = !html || busy;
-  deployLabel.textContent = busy ? "Wait…" : !html ? "Select a file" : !wallet.account ? "Connect wallet" : wallet.chainId !== wallet.selectedChainId ? `Change to ${chainName(wallet.selectedChainId)}` : selectedViewer ? "Revise HTML" : "Publish HTML";
+  deployLabel.textContent = busy ? "Wait…" : !html ? "Publish" : !wallet.account ? "Connect wallet" : wallet.chainId !== wallet.selectedChainId ? `Change to ${chainName(wallet.selectedChainId)}` : selectedViewer ? "Revise HTML" : "Publish HTML";
 }
 
 function restoreViewers(): SavedViewer[] { try { return JSON.parse(localStorage.getItem("dra.gd.viewers") || "[]"); } catch { return []; } }

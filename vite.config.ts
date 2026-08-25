@@ -1,4 +1,6 @@
 import { defineConfig, loadEnv } from "vite";
+import { copyFile } from "node:fs/promises";
+import { resolve } from "node:path";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
@@ -6,13 +8,19 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_BLOCK_EXPLORER_URL ||= env.VITE_BLOCK_EXPLORER_URL || "https://etherscan.io";
   return {
     base: "./",
-    plugins: [{
-      name: "remove-deploy-cli",
-      transform(code, id) {
-        if (!id.endsWith("/deploy.mjs")) return;
-        return code.replace(/\/\* CLI_START \*\/[\s\S]*\/\* CLI_END \*\//, "");
+    plugins: [
+      {
+        name: "remove-deploy-cli",
+        transform(code, id) {
+          if (!id.endsWith("/deploy.mjs")) return;
+          return code.replace(/\/\* CLI_START \*\/[\s\S]*\/\* CLI_END \*\//, "");
+        },
       },
-    }],
+      { name: "publish-static-files", async writeBundle() {
+        await copyFile(resolve("deploy.mjs"), resolve("docs/deploy.mjs"));
+        await copyFile(resolve("agents-guide.md"), resolve("docs/AGENTS.md"));
+      } },
+    ],
     build: {
       outDir: "docs",
       rollupOptions: { input: ["index.html", "gateway.html", "factory.html"] },
