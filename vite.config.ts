@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_BLOCK_EXPLORER_URL ||= env.VITE_BLOCK_EXPLORER_URL || "https://etherscan.io";
   return {
     base: "./",
+    server: { cors: true },
+    preview: { cors: true },
     plugins: [
       {
         name: "remove-deploy-cli",

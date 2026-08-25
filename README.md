@@ -29,7 +29,7 @@ You can open the application without a wallet or an HTMLFactory. `VITE_HTML_FACT
 
 Open `/factory.html` to connect MetaMask and deploy HTMLFactory. The build generates the deployment bytecode from `contracts/HTMLFactory.sol`.
 
-The preview bar reads an HTMLViewer. Enter its address. You can share a URL such as `?viewer=0x…&chain=1`. If you do not set `chain`, dra.gd checks each configured network.
+The preview bar reads an HTMLViewer. Enter its address. You can share a URL such as `?address=0x…`; Ethereum is the default, so `chain` is only included for other networks.
 
 Use [`examples/hello.html`](examples/hello.html) to test the upload procedure.
 

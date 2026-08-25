@@ -81,7 +81,7 @@ export class WalletController {
 
   async restore() {
     await new Promise((resolve) => setTimeout(resolve, 180));
-    const saved = localStorage.getItem("dra.gd.wallet");
+    const saved = stored("dra.gd.wallet");
     const choice = this.providers().find((item) => item.rdns === saved) || this.providers()[0];
     if (!choice) return;
     const accounts = await choice.provider.request<string[]>({ method: "eth_accounts" }).catch(() => []);
@@ -123,7 +123,7 @@ export class WalletController {
 
   selectRpc(index: number) {
     this.rpcIndex = Math.max(0, Math.min(index, this.chain[3].length - 1));
-    localStorage.setItem(`dra.gd.rpc.${this.selectedChainId}`, String(this.rpcIndex));
+    store(`dra.gd.rpc.${this.selectedChainId}`, String(this.rpcIndex));
     this.emit();
   }
 
@@ -178,7 +178,7 @@ export class WalletController {
     this.provider = undefined;
     this.account = "";
     this.chainId = 0;
-    localStorage.removeItem("dra.gd.wallet");
+    store("dra.gd.wallet");
     this.emit();
   }
 
@@ -187,7 +187,7 @@ export class WalletController {
     this.provider = provider;
     this.account = account;
     this.chainId = Number(BigInt(await provider.request<string>({ method: "eth_chainId" })));
-    localStorage.setItem("dra.gd.wallet", rdns);
+    store("dra.gd.wallet", rdns);
     this.accountHandler = (accounts: unknown) => {
       this.account = Array.isArray(accounts) && typeof accounts[0] === "string" ? accounts[0] : "";
       this.emit();
@@ -215,7 +215,7 @@ export class WalletController {
   }
 
   private loadRpcIndex() {
-    const saved = Number(localStorage.getItem(`dra.gd.rpc.${this.selectedChainId}`));
+    const saved = Number(stored(`dra.gd.rpc.${this.selectedChainId}`));
     this.rpcIndex = Number.isInteger(saved) && saved >= 0 && saved < this.chain[3].length ? saved : 0;
   }
 
@@ -223,3 +223,6 @@ export class WalletController {
     for (const listener of this.listeners) listener();
   }
 }
+
+function stored(key: string) { try { return localStorage.getItem(key); } catch { return null; } }
+function store(key: string, value?: string) { try { value === undefined ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* Storage is unavailable in sandboxed previews. */ } }

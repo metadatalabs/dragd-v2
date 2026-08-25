@@ -20,6 +20,7 @@ const preview = required<HTMLIFrameElement>("preview");
 const emptyPreview = required<HTMLElement>("empty-preview");
 const previewState = required<HTMLElement>("preview-state");
 const viewerInput = required<HTMLInputElement>("viewer-input");
+const openViewer = required<HTMLAnchorElement>("open-viewer");
 const walletButton = required<HTMLButtonElement>("wallet-button");
 const walletPanel = required<HTMLElement>("wallet-panel");
 const walletAccount = required<HTMLElement>("wallet-account");
@@ -71,9 +72,9 @@ wallet.subscribe(() => { renderWallet(); if (!walletPanel.hidden) renderWalletPa
 void wallet.restore().then(() => { renderWallet(); void testRpc(); });
 
 const initialParams = new URLSearchParams(location.search);
-const initialViewer = initialParams.get("viewer");
+const initialViewer = initialParams.get("address");
 if (initialViewer) {
-  void loadViewer(initialViewer, Number(initialParams.get("chain")) || 0, Number(initialParams.get("version")) || 0);
+  void loadViewer(initialViewer, Number(initialParams.get("chain")) || 1, Number(initialParams.get("version")) || 0);
 }
 
 async function loadFile(file: File) {
@@ -84,6 +85,7 @@ async function loadFile(file: File) {
 }
 
 function setHTML(contents: string) {
+  openViewer.hidden = true;
   const size = new TextEncoder().encode(contents).length;
   meterFill.style.width = `${Math.min(size / MAX_HTML_BYTES * 100, 100)}%`;
   meterFill.classList.toggle("over-limit", size > MAX_HTML_BYTES);
@@ -102,6 +104,7 @@ function setHTML(contents: string) {
 }
 
 async function loadViewer(value: string, chainHint = 0, version = 0) {
+  openViewer.hidden = true;
   const address = value.trim();
   if (!validAddress(address)) {
     previewState.textContent = "Address is not valid";
@@ -119,8 +122,11 @@ async function loadViewer(value: string, chainHint = 0, version = 0) {
       const source = decodeString(await readSite(address, chain[0], data));
       if (run !== viewerRun) return;
       if (!source) throw new Error("The html() result is empty.");
+      const linkVersion = version && BigInt(await readSite(address, chain[0], VERSION_SELECTOR)) !== BigInt(version) ? version : 0;
       showHTML(source, `${chain[1]}${version ? ` · v${version}` : ""}`);
-      history.replaceState(null, "", viewURL(address, chain[0], version));
+      openViewer.href = runnerURL(address, chain[0], linkVersion);
+      openViewer.hidden = false;
+      history.replaceState(null, "", viewURL(address, chain[0], linkVersion));
       return;
     } catch { /* Try the next chain. */ }
   }
@@ -218,20 +224,23 @@ function renderDeployButton() {
 
 function restoreViewers(): SavedViewer[] { try { return JSON.parse(localStorage.getItem("dra.gd.viewers") || "[]"); } catch { return []; } }
 function renderSites() {
-  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${isTarget(address, chain) ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><span>${short(address)} · ${chainName(chain)}</span><button name="history">Revisions</button><button name="target">${isTarget(address, chain) ? "Clear" : "Update"}</button><div class="revisions" hidden></div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
+  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${isTarget(address, chain) ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><span>${short(address)} · ${chainName(chain)}</span><a href="${runnerURL(address, chain)}">link</a><button name="history">Revisions</button><button name="target">${isTarget(address, chain) ? "Clear" : "Update"}</button><div class="revisions" hidden>Loading…</div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
 }
 function saveViewer(address: string, chain = wallet.selectedChainId) {
   viewers = [[address, chain], ...viewers.filter(([viewer, savedChain]) => viewer.toLowerCase() !== address.toLowerCase() || savedChain !== chain)];
-  localStorage.setItem("dra.gd.viewers", JSON.stringify(viewers));
+  try { localStorage.setItem("dra.gd.viewers", JSON.stringify(viewers)); } catch { /* Storage is unavailable in sandboxed previews. */ }
   renderSites();
 }
 
 async function pageAction(event: Event) {
-  const button = (event.target as Element).closest<HTMLButtonElement>("button");
-  const row = button?.closest<HTMLElement>("[data-v]");
-  if (!button || !row) return;
+  const clicked = event.target as Element, row = clicked.closest<HTMLElement>("[data-v]");
+  if (!row || clicked.closest("a")) return;
   const address = row.dataset.v!;
   const chain = Number(row.dataset.chain);
+  const revision = clicked.closest<HTMLElement>("[data-n]");
+  if (revision) { location.href = viewURL(address, chain, Number(revision.dataset.n)); return; }
+  const button = clicked.closest<HTMLButtonElement>("button");
+  if (!button) { if (!clicked.closest(".revisions")) location.href = viewURL(address, chain); return; }
   if (button.name === "target") {
     target = isTarget(address, chain) ? ["", 0] : [address, chain];
     renderSites(); renderWallet();
@@ -242,15 +251,15 @@ async function pageAction(event: Event) {
     return;
   }
   const box = row.querySelector<HTMLElement>(".revisions")!;
-  if (button.name === "history") {
-    if (box.childElementCount) { box.hidden = !box.hidden; return; }
-    box.hidden = false; box.textContent = "Read revisions…";
-    try {
-      const result = await readSite(address, chain, VERSION_SELECTOR);
-      const count = Math.min(Number(BigInt(result)), 100);
-      box.innerHTML = Array.from({ length: count }, (_, index) => `<a href="${viewURL(address, chain, count - index)}">v${count - index}</a>`).join("");
-    } catch { box.textContent = "Cannot read revisions."; }
-  }
+  box.hidden = !box.hidden;
+  if (!box.hidden && !box.children.length) await renderRevisions(box, address, chain);
+}
+
+async function renderRevisions(box: HTMLElement, address: string, chain: number) {
+  try {
+    const count = Number(BigInt(await readSite(address, chain, VERSION_SELECTOR)));
+    box.innerHTML = Array.from({ length: count }, (_, index) => { const version = count - index; return `<div data-n="${version}">v${version}${index ? "" : " · latest"}<a href="${runnerURL(address, chain, version)}">permalink</a></div>`; }).join("");
+  } catch { box.textContent = "Cannot read revisions."; }
 }
 
 async function readSite(address: string, chainId: number, data: string) {
@@ -283,10 +292,13 @@ function short(address: string) { return `${address.slice(0, 6)}…${address.sli
 function validAddress(value: string) { return /^0x[0-9a-f]{40}$/i.test(value) && !/^0x0{40}$/i.test(value); }
 function isTarget(address: string, chain: number) { return target[0] === address && target[1] === chain; }
 function viewURL(address: string, chain: number, version = 0) {
-  const params = new URLSearchParams(location.search);
-  params.set("viewer", address); params.set("chain", String(chain));
-  if (version) params.set("version", String(version)); else params.delete("version");
-  return `${location.pathname}?${params}${location.hash}`;
+  return location.pathname + query(address, chain, version);
+}
+function runnerURL(address: string, chain: number, version = 0) {
+  return new URL("run/", location.href).href + query(address, chain, version);
+}
+function query(address: string, chain: number, version: number) {
+  return `?address=${address}${chain === 1 ? "" : `&chain=${chain}`}${version ? `&version=${version}` : ""}`;
 }
 function chainName(id: number) { return getChain(id)?.[1] || `chain ${id}`; }
 function clearStatus() { status.textContent = ""; status.classList.remove("error"); }
