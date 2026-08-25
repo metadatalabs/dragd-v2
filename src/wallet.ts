@@ -4,27 +4,23 @@ export type EIP1193Provider = {
   removeListener?(event: string, listener: (...args: unknown[]) => void): void;
 };
 
-export type Chain = {
-  id: number;
-  name: string;
-  currency: string;
-  explorer: string;
-  rpcs: string[];
-};
+type Chain = [id: number, name: string, explorer: string, rpcs: string[], factory?: string];
 
 export const CHAINS: Chain[] = [
-  { id: 1, name: "Ethereum", currency: "ETH", explorer: "https://etherscan.io", rpcs: ["https://eth.drpc.org", "https://ethereum.publicnode.com"] },
-  { id: 11_155_111, name: "Sepolia", currency: "ETH", explorer: "https://sepolia.etherscan.io", rpcs: ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org"] },
-  { id: 42_161, name: "Arbitrum One", currency: "ETH", explorer: "https://arbiscan.io", rpcs: ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"] },
-  { id: 421_614, name: "Arbitrum Sepolia", currency: "ETH", explorer: "https://sepolia.arbiscan.io", rpcs: ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com"] },
+  [1, "Ethereum", "https://etherscan.io", ["https://eth.drpc.org", "https://ethereum.publicnode.com"], import.meta.env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787"],
+  [11_155_111, "Sepolia", "https://sepolia.etherscan.io", ["https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.drpc.org"]],
+  [42_161, "Arbitrum One", "https://arbiscan.io", ["https://arb1.arbitrum.io/rpc", "https://arbitrum-one-rpc.publicnode.com"], import.meta.env.VITE_ARBITRUM_HTML_FACTORY_ADDRESS || "0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f"],
+  [421_614, "Arbitrum Sepolia", "https://sepolia.arbiscan.io", ["https://sepolia-rollup.arbitrum.io/rpc", "https://arbitrum-sepolia-rpc.publicnode.com"]],
 ];
+
+export function getChain(id: number) { return CHAINS.find((chain) => chain[0] === id); }
 
 type ProviderDetail = {
   info: { uuid: string; name: string; rdns?: string };
   provider: EIP1193Provider;
 };
 
-export type ProviderChoice = { id: string; name: string; provider: EIP1193Provider; rdns: string };
+type ProviderChoice = { id: string; name: string; provider: EIP1193Provider; rdns: string };
 type Listener = () => void;
 
 export class WalletController {
@@ -40,7 +36,7 @@ export class WalletController {
   private chainHandler?: (...args: unknown[]) => void;
 
   constructor(defaultChainId: number) {
-    this.selectedChainId = CHAINS.some((chain) => chain.id === defaultChainId) ? defaultChainId : CHAINS[0].id;
+    this.selectedChainId = getChain(defaultChainId)?.[0] || CHAINS[0][0];
     this.loadRpcIndex();
     window.addEventListener("eip6963:announceProvider", ((event: CustomEvent<ProviderDetail>) => {
       const detail = event.detail;
@@ -53,11 +49,11 @@ export class WalletController {
   }
 
   get chain() {
-    return CHAINS.find((chain) => chain.id === this.selectedChainId)!;
+    return getChain(this.selectedChainId)!;
   }
 
   get rpcUrl() {
-    return this.chain.rpcs[this.rpcIndex] || this.chain.rpcs[0];
+    return this.chain[3][this.rpcIndex] || this.chain[3][0];
   }
 
   subscribe(listener: Listener) {
@@ -100,14 +96,12 @@ export class WalletController {
     if (!accounts[0]) throw new Error("Select a wallet account.");
     await this.attach(choice.provider, accounts[0], choice.rdns);
     if (this.chainId !== this.selectedChainId) await this.switchChain(this.selectedChainId);
-    return this.account;
   }
 
   async switchChain(chainId: number) {
-    const chain = CHAINS.find((item) => item.id === chainId);
-    if (!chain) throw new Error("This network is not supported.");
+    const chain = getChain(chainId);
+    if (!chain) throw new Error("Unsupported network.");
     this.selectedChainId = chainId;
-    this.rpcIndex = 0;
     this.loadRpcIndex();
     this.emit();
     if (!this.provider) return;
@@ -120,7 +114,7 @@ export class WalletController {
       if (code !== 4902) throw error;
       await this.provider.request({
         method: "wallet_addEthereumChain",
-        params: [{ chainId: hexId, chainName: chain.name, nativeCurrency: { name: chain.currency, symbol: chain.currency, decimals: 18 }, rpcUrls: chain.rpcs, blockExplorerUrls: [chain.explorer] }],
+        params: [{ chainId: hexId, chainName: chain[1], nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: chain[3], blockExplorerUrls: [chain[2]] }],
       });
     }
     this.chainId = Number(BigInt(await this.provider.request<string>({ method: "eth_chainId" })));
@@ -128,7 +122,7 @@ export class WalletController {
   }
 
   selectRpc(index: number) {
-    this.rpcIndex = Math.max(0, Math.min(index, this.chain.rpcs.length - 1));
+    this.rpcIndex = Math.max(0, Math.min(index, this.chain[3].length - 1));
     localStorage.setItem(`dra.gd.rpc.${this.selectedChainId}`, String(this.rpcIndex));
     this.emit();
   }
@@ -158,7 +152,7 @@ export class WalletController {
   async send(transaction: { to: string; data: string; value?: string }) {
     if (!this.provider || !this.account) throw new Error("Connect a wallet.");
     const liveChain = Number(BigInt(await this.provider.request<string>({ method: "eth_chainId" })));
-    if (liveChain !== this.selectedChainId) throw new Error(`Change the wallet network to ${this.chain.name}.`);
+    if (liveChain !== this.selectedChainId) throw new Error(`Change the wallet network to ${this.chain[1]}.`);
     const accounts = await this.provider.request<string[]>({ method: "eth_accounts" });
     if (accounts[0]?.toLowerCase() !== this.account.toLowerCase()) throw new Error("The wallet account changed.");
     return this.provider.request<string>({ method: "eth_sendTransaction", params: [{ from: this.account, ...transaction }] });
@@ -201,7 +195,7 @@ export class WalletController {
     this.chainHandler = (chainId: unknown) => {
       if (typeof chainId === "string") {
         this.chainId = Number(BigInt(chainId));
-        if (CHAINS.some((chain) => chain.id === this.chainId)) {
+        if (getChain(this.chainId)) {
           this.selectedChainId = this.chainId;
           this.loadRpcIndex();
         }
@@ -222,7 +216,7 @@ export class WalletController {
 
   private loadRpcIndex() {
     const saved = Number(localStorage.getItem(`dra.gd.rpc.${this.selectedChainId}`));
-    this.rpcIndex = Number.isInteger(saved) && saved >= 0 && saved < this.chain.rpcs.length ? saved : 0;
+    this.rpcIndex = Number.isInteger(saved) && saved >= 0 && saved < this.chain[3].length ? saved : 0;
   }
 
   private emit() {

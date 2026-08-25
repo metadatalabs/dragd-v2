@@ -1,5 +1,4 @@
 import { HTML_FACTORY_BYTECODE } from "./factory-bytecode";
-import "./factory.css";
 
 type Provider = { isMetaMask?: boolean; providers?: Provider[]; request<T = unknown>(args: { method: string; params?: unknown[] }): Promise<T>; on?(event: string, listener: (...args: unknown[]) => void): void };
 type Chain = { id: number; name: string; currency: string; rpc: string; explorer: string };
@@ -12,8 +11,8 @@ const chains: Chain[] = [
 ];
 const chainSelect = get<HTMLSelectElement>("chain");
 const connectButton = get<HTMLButtonElement>("connect");
-const deployButton = get<HTMLButtonElement>("deploy");
-const status = get<HTMLOutputElement>("status");
+const deployButton = get<HTMLButtonElement>("deploy-button");
+const status = get<HTMLElement>("status");
 const result = get<HTMLAnchorElement>("result");
 const injected = window.ethereum as Provider | undefined;
 const provider = injected?.providers?.find((item) => item.isMetaMask) || injected;

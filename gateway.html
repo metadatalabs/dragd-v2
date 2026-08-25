@@ -1,25 +1,32 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>dra.gd — Gateway generator</title>
-<style>
-:root{color-scheme:light dark;font:12px ui-monospace,monospace;--i:#282720;--b:#ddd8ca;--s:#f1ede2;--m:#6c695f;--l:#969187}@media(prefers-color-scheme:dark){:root{--i:#e7e2d5;--b:#151713;--s:#1e201b;--m:#aaa598;--l:#575a51}}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;color:var(--i);background:var(--b)}main{width:min(440px,calc(100% - 32px));padding:24px;border:1px solid;background:var(--s)}h1{margin:0 0 6px;font-size:17px}p{margin:0 0 20px;color:var(--m);line-height:1.5}label{display:grid;gap:6px;margin:12px 0;font-size:10px;text-transform:uppercase}input,select,button{width:100%;padding:9px;border:1px solid var(--l);border-radius:0;color:inherit;background:transparent;font:inherit}button{margin-top:8px;border-color:var(--i);background:var(--i);color:var(--b);cursor:pointer;font-weight:bold;text-transform:uppercase}output{display:block;min-height:16px;margin-top:10px;color:var(--m);font-size:10px}.error{color:#a43d34}
-</style>
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body class="full column spread">
+<header class="nav spread"><div class="wordmark"><a href="./">dra.gd</a> / Gateway</div></header>
 <main>
-  <h1>Gateway generator</h1>
-  <p>Create a small HTML file that reads an HTMLViewer from Ethereum.</p>
+<section class="box section">
+  <h2>Gateway generator</h2>
   <form id="form">
-    <label>HTMLViewer address<input id="viewer" required autocomplete="off" spellcheck="false" placeholder="0x…"></label>
-    <label>Default network<select id="chain"><option value="1">Ethereum</option><option value="11155111">Sepolia</option><option value="42161">Arbitrum One</option><option value="421614">Arbitrum Sepolia</option></select></label>
-    <label>RPC gateway (optional)<input id="rpc" type="url" placeholder="Use the network default"></label>
-    <button>Download viewer.html</button>
-    <output id="status"></output>
+    <div id="provider-list" class="stack">
+    <label class="spread">HTMLViewer <input id="viewer" class="w65 h22" required autocomplete="off" spellcheck="false" placeholder="0x…"></label>
+    <label class="spread">Network <select id="chain" class="w65 h22"><option value="1">Ethereum</option><option value="11155111">Sepolia</option><option value="42161">Arbitrum One</option><option value="421614">Arbitrum Sepolia</option></select></label>
+    <label class="spread">RPC <input id="rpc" class="w65 h22" type="url" placeholder="Use the network default"></label>
+    <button id="deploy-button">Download viewer.html</button>
+    <p id="status"></p>
+    </div>
   </form>
+</section>
 </main>
+<footer><a href="./">Publisher</a></footer>
 <script>
 const nodes={1:"https://eth.drpc.org",11155111:"https://ethereum-sepolia-rpc.publicnode.com",42161:"https://arb1.arbitrum.io/rpc",421614:"https://sepolia-rollup.arbitrum.io/rpc"},q=id=>document.querySelector("#"+id),form=q("form"),status=q("status");
 form.onsubmit=e=>{e.preventDefault();status.className="";const viewer=q("viewer").value.trim(),rpc=q("rpc").value.trim()||nodes[q("chain").value];if(!/^0x[0-9a-f]{40}$/i.test(viewer)){status.textContent="Enter a valid HTMLViewer address.";status.className="error";return}const html=build(viewer,rpc),blob=new Blob([html],{type:"text/html"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="viewer.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1e3);status.textContent=`Downloaded viewer.html · ${new TextEncoder().encode(html).length} bytes`};
 function build(viewer,rpc){return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Load HTML</title><style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#ddd8ca;color:#282720;font:12px monospace}</style><main id="s">Load HTML from Ethereum.</main><script>const V=${JSON.stringify(viewer)},R=${JSON.stringify(rpc)},call=async data=>{const r=await fetch(R,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"eth_call",params:[{to:V,data},"latest"]})}),j=await r.json();if(j.error)throw Error(j.error.message);return j.result};(async()=>{try{const[h,v]=await Promise.all([call("0x33c34ac3"),call("0x54fd4d50").catch(()=>"")]),d=h.slice(2),o=Number(BigInt("0x"+d.slice(0,64)))*2,n=Number(BigInt("0x"+d.slice(o,o+64)));if(!Number.isSafeInteger(n)||d.length<o+64+n*2)throw Error("The html() response is not valid.");const b=new Uint8Array(n);for(let i=0;i<n;i++)b[i]=parseInt(d.slice(o+64+i*2,o+66+i*2),16);document.open();document.write(new TextDecoder().decode(b));document.close();if(v.length===66){const x=document.createElement("div");x.textContent="dra.gd · v"+BigInt(v);x.style.cssText="position:fixed;z-index:2147483647;left:6px;bottom:6px;padding:3px 5px;border:1px solid #888;background:#111;color:#eee;font:9px monospace;opacity:.8;pointer-events:none";document.body.append(x)}}catch(e){s.textContent=e.message}})();<`+`/script>`}
 </script>
+</body>
 </html>

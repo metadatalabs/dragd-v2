@@ -5,24 +5,23 @@
     <meta name="viewport" content="width=device-width">
     <meta name="description" content="Deploy HTMLFactory with MetaMask.">
     <title>dra.gd — Deploy HTMLFactory</title>
+    <link rel="stylesheet" href="/src/styles.css">
   </head>
-  <body>
-    <header><a href="./">dra.gd</a><span>HTMLFactory deployer</span></header>
+  <body class="full column spread">
+    <header class="nav spread"><div class="wordmark"><a href="./">dra.gd</a> / Factory</div></header>
     <main>
-      <section>
-        <p class="eyebrow">Factory / Deploy</p>
-        <h1>Deploy HTMLFactory</h1>
-        <p>Deploy one HTMLFactory contract to the selected network.</p>
-        <label>Network<select id="chain"></select></label>
-        <div class="actions">
+      <section class="box section">
+        <h2>Deploy HTMLFactory</h2>
+        <div id="provider-list" class="stack">
+        <label class="spread">Network <select id="chain" class="w65 h22"></select></label>
           <button id="connect">Connect MetaMask</button>
-          <button id="deploy" disabled>Deploy HTMLFactory <span>↗</span></button>
-        </div>
-        <output id="status">Connect MetaMask to continue.</output>
+          <button id="deploy-button" class="spread" disabled>Deploy HTMLFactory <span>↗</span></button>
+        <p id="status">Connect MetaMask to continue.</p>
         <a id="result" hidden target="_blank" rel="noreferrer"></a>
+        </div>
       </section>
     </main>
-    <footer><span>dra.gd</span><a href="./">Publisher</a></footer>
+    <footer><a href="./">Publisher</a></footer>
     <script type="module" src="/src/factory.ts"></script>
   </body>
 </html>

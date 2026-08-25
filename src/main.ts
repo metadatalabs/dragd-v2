@@ -1,12 +1,7 @@
-import { CHAINS, WalletController } from "./wallet";
+import { CHAINS, getChain, WalletController } from "./wallet";
 import { publishHTML } from "../deploy.mjs";
-import "./styles.css";
 
 const MAX_HTML_BYTES = 24_576;
-const HTML_FACTORIES: Record<number, string> = {
-  1: import.meta.env.VITE_HTML_FACTORY_ADDRESS || "0xff228259deeedba7047c758cf5b798bdb0f70787",
-  42_161: import.meta.env.VITE_ARBITRUM_HTML_FACTORY_ADDRESS || "0xa8ca4d705d61d3ab438dbf0aae0b8ad147d0b45f",
-};
 const DEFAULT_CHAIN_ID = Number(import.meta.env.VITE_CHAIN_ID || 11_155_111);
 const HTML_SELECTOR = "0x33c34ac3";
 const VERSION_SELECTOR = "0x54fd4d50";
@@ -16,54 +11,57 @@ const wallet = new WalletController(DEFAULT_CHAIN_ID);
 type Receipt = { logs: { address: string; topics: string[]; data: string }[] };
 type SavedViewer = [string, number];
 
-const fileInput = required<HTMLInputElement>("#file-input");
-const dropzone = required<HTMLLabelElement>("#dropzone");
-const fileTitle = required<HTMLElement>("#file-title");
-const fileSubtitle = required<HTMLElement>("#file-subtitle");
-const byteCount = required<HTMLElement>("#byte-count");
-const meterFill = required<HTMLElement>("#meter-fill");
-const preview = required<HTMLIFrameElement>("#preview");
-const emptyPreview = required<HTMLElement>("#empty-preview");
-const previewState = required<HTMLElement>("#preview-state");
-const viewerForm = required<HTMLFormElement>("#viewer-form");
-const viewerInput = required<HTMLInputElement>("#viewer-input");
-const walletButton = required<HTMLButtonElement>("#wallet-button");
-const walletPanel = required<HTMLElement>("#wallet-panel");
-const walletAccount = required<HTMLElement>("#wallet-account");
-const chainSelect = required<HTMLSelectElement>("#chain-select");
-const rpcSelect = required<HTMLSelectElement>("#rpc-select");
-const rpcState = required<HTMLElement>("#rpc-state");
-const providerList = required<HTMLElement>("#provider-list");
-const disconnectButton = required<HTMLButtonElement>("#disconnect-button");
-const networkLabel = required<HTMLElement>("#network-label");
-const viewerList = required<HTMLElement>("#viewer-list");
-const deployButton = required<HTMLButtonElement>("#deploy-button");
-const deployLabel = required<HTMLElement>("#deploy-label");
-const status = required<HTMLElement>("#status");
+const fileInput = required<HTMLInputElement>("file-input");
+const htmlInput = required<HTMLTextAreaElement>("html-input");
+const dropzone = required<HTMLElement>("dropzone");
+const byteCount = required<HTMLElement>("byte-count");
+const meterFill = required<HTMLElement>("meter-fill");
+const preview = required<HTMLIFrameElement>("preview");
+const emptyPreview = required<HTMLElement>("empty-preview");
+const previewState = required<HTMLElement>("preview-state");
+const viewerInput = required<HTMLInputElement>("viewer-input");
+const walletButton = required<HTMLButtonElement>("wallet-button");
+const walletPanel = required<HTMLElement>("wallet-panel");
+const walletAccount = required<HTMLElement>("wallet-account");
+const chainSelect = required<HTMLSelectElement>("chain-select");
+const rpcSelect = required<HTMLSelectElement>("rpc-select");
+const rpcState = required<HTMLElement>("rpc-state");
+const providerList = required<HTMLElement>("provider-list");
+const disconnectButton = required<HTMLButtonElement>("disconnect-button");
+const networkLabel = required<HTMLElement>("network-label");
+const viewerList = required<HTMLElement>("viewer-list");
+const deployButton = required<HTMLButtonElement>("deploy-button");
+const deployLabel = required<HTMLElement>("deploy-label");
+const status = required<HTMLElement>("status");
 
-chainSelect.innerHTML = CHAINS.map((chain) => `<option value="${chain.id}">${chain.name}</option>`).join("");
+chainSelect.innerHTML = CHAINS.map((chain) => `<option value="${chain[0]}">${chain[1]}</option>`).join("");
 
 let html = "";
 let busy = false;
 let rpcTest = 0;
+let viewerRun = 0;
 let viewers = restoreViewers();
-let selectedViewer = "";
+let target: SavedViewer = ["", 0];
 renderSites();
 
 fileInput.addEventListener("change", () => { const file = fileInput.files?.[0]; if (file) void loadFile(file); });
+htmlInput.addEventListener("input", () => setHTML(htmlInput.value));
 for (const name of ["dragenter", "dragover"]) dropzone.addEventListener(name, (event) => { event.preventDefault(); dropzone.classList.add("is-dragging"); });
 for (const name of ["dragleave", "drop"]) dropzone.addEventListener(name, (event) => { event.preventDefault(); dropzone.classList.remove("is-dragging"); });
 dropzone.addEventListener("drop", (event) => { const file = event.dataTransfer?.files[0]; if (file) void loadFile(file); });
-viewerForm.addEventListener("submit", (event) => { event.preventDefault(); void loadViewer(viewerInput.value); });
+viewerInput.addEventListener("input", () => {
+  const address = viewerInput.value.trim();
+  if (validAddress(address)) void loadViewer(address); else viewerRun++;
+});
 viewerList.addEventListener("click", (event) => void pageAction(event));
 
 walletButton.addEventListener("click", () => { walletPanel.hidden = !walletPanel.hidden; if (!walletPanel.hidden) { wallet.discover(); renderWalletPanel(); } });
-required<HTMLButtonElement>("#wallet-close").addEventListener("click", () => { walletPanel.hidden = true; });
+required<HTMLButtonElement>("wallet-close").addEventListener("click", () => { walletPanel.hidden = true; });
 disconnectButton.addEventListener("click", () => wallet.disconnect());
 deployButton.addEventListener("click", () => void deploy());
 chainSelect.addEventListener("change", async () => {
   try { await wallet.switchChain(Number(chainSelect.value)); void testRpc(); }
-  catch (error) { setError(readError(error, "The network change failed.")); renderWallet(); }
+  catch (error) { setError(readError(error, "Cannot change the network.")); renderWallet(); }
 });
 rpcSelect.addEventListener("change", () => { wallet.selectRpc(Number(rpcSelect.value)); void testRpc(); });
 document.addEventListener("pointerdown", (event) => {
@@ -75,26 +73,27 @@ void wallet.restore().then(() => { renderWallet(); void testRpc(); });
 const initialParams = new URLSearchParams(location.search);
 const initialViewer = initialParams.get("viewer");
 if (initialViewer) {
-  viewerInput.value = initialViewer;
-  void loadViewer(initialViewer, Number(initialParams.get("chain")) || 0);
+  void loadViewer(initialViewer, Number(initialParams.get("chain")) || 0, Number(initialParams.get("version")) || 0);
 }
 
 async function loadFile(file: File) {
   clearStatus();
   if (!file.name.toLowerCase().endsWith(".html") && file.type !== "text/html") return setError("Select an HTML file.");
-  const contents = await file.text();
+  htmlInput.value = await file.text();
+  setHTML(htmlInput.value);
+}
+
+function setHTML(contents: string) {
   const size = new TextEncoder().encode(contents).length;
   meterFill.style.width = `${Math.min(size / MAX_HTML_BYTES * 100, 100)}%`;
   meterFill.classList.toggle("over-limit", size > MAX_HTML_BYTES);
   byteCount.textContent = `${size.toLocaleString()} / ${MAX_HTML_BYTES.toLocaleString()} B`;
-  fileTitle.textContent = file.name;
-  fileSubtitle.textContent = size > MAX_HTML_BYTES ? "The file is too large" : "The file is ready";
   if (!size || size > MAX_HTML_BYTES) {
     html = "";
     preview.hidden = true;
     emptyPreview.hidden = false;
-    previewState.innerHTML = "<i></i> File not accepted";
-    setError(!size ? "The file is empty." : `Remove ${(size - MAX_HTML_BYTES).toLocaleString()} bytes.`);
+    previewState.textContent = size ? "HTML not accepted" : "No preview";
+    if (size) setError(`Remove ${(size - MAX_HTML_BYTES).toLocaleString()} bytes.`); else clearStatus();
   } else {
     html = contents;
     showHTML(contents, "Ready");
@@ -102,27 +101,31 @@ async function loadFile(file: File) {
   renderDeployButton();
 }
 
-async function loadViewer(value: string, chainHint = 0) {
+async function loadViewer(value: string, chainHint = 0, version = 0) {
   const address = value.trim();
   if (!validAddress(address)) {
-    previewState.innerHTML = "<i></i> Address is not valid";
+    previewState.textContent = "Address is not valid";
     return;
   }
+  const run = ++viewerRun;
+  if (!Number.isSafeInteger(version) || version < 1) version = 0;
   viewerInput.value = address;
-  previewState.innerHTML = "<i></i> Read html()…";
-  const chains = [...CHAINS].sort((a, b) => rank(a.id, chainHint) - rank(b.id, chainHint));
+  previewState.textContent = `Read ${version ? `revision ${version}` : "html()"}…`;
+  const chains = [...CHAINS].sort((a, b) => rank(a[0], chainHint) - rank(b[0], chainHint));
   for (const chain of chains) {
+    if (run !== viewerRun) return;
     try {
-      const source = decodeString(await readSite(address, chain.id, HTML_SELECTOR));
+      const data = version ? VERSION_HTML_SELECTOR + BigInt(version).toString(16).padStart(64, "0") : HTML_SELECTOR;
+      const source = decodeString(await readSite(address, chain[0], data));
+      if (run !== viewerRun) return;
       if (!source) throw new Error("The html() result is empty.");
-      showHTML(source, chain.name);
-      const params = new URLSearchParams(location.search);
-      params.set("viewer", address); params.set("chain", String(chain.id));
-      history.replaceState(null, "", `${location.pathname}?${params}${location.hash}`);
+      showHTML(source, `${chain[1]}${version ? ` · v${version}` : ""}`);
+      history.replaceState(null, "", viewURL(address, chain[0], version));
       return;
     } catch { /* Try the next chain. */ }
   }
-  previewState.innerHTML = "<i></i> Cannot read html()";
+  if (run !== viewerRun) return;
+  previewState.textContent = `Cannot read ${version ? "revision" : "html()"}`;
 }
 
 async function connectProvider(id: string) {
@@ -131,7 +134,7 @@ async function connectProvider(id: string) {
     rpcState.textContent = "Approve the wallet connection.";
     await wallet.connect(id);
     walletPanel.hidden = true;
-  } catch (error) { rpcState.textContent = readError(error, "The wallet connection failed."); }
+  } catch (error) { rpcState.textContent = readError(error, "Cannot connect the wallet."); }
 }
 
 async function testRpc() {
@@ -150,13 +153,13 @@ async function deploy() {
   busy = true;
   renderDeployButton();
   try {
-    const chainId = wallet.selectedChainId;
-    const factory = HTML_FACTORIES[chainId];
-    if (!validAddress(factory)) throw new Error(`HTMLFactory is not configured on ${chainName(chainId)}.`);
+    const chainId = target[1] || wallet.selectedChainId;
+    const factory = getChain(chainId)?.[4] || "";
+    if (!validAddress(factory)) throw new Error(`${chainName(chainId)} has no HTMLFactory.`);
     if (wallet.chainId !== chainId) await wallet.switchChain(chainId);
-    if (await wallet.read<string>("eth_getCode", [factory, "latest"]) === "0x") throw new Error(`HTMLFactory is not deployed on ${chainName(chainId)}.`);
+    if (await wallet.read<string>("eth_getCode", [factory, "latest"]) === "0x") throw new Error(`${chainName(chainId)} has no HTMLFactory code.`);
     clearStatus();
-    const selected = selectedViewer;
+    const selected = target[0];
     const result = await publishHTML({
       html,
       factory,
@@ -170,7 +173,6 @@ async function deploy() {
     const viewerAddress = result.viewer;
     saveViewer(viewerAddress);
     status.textContent = `${selected ? "Revised" : "Published"} ${short(viewerAddress)}`;
-    viewerInput.value = viewerAddress;
     void loadViewer(viewerAddress, chainId);
   } catch (error) { setError(readError(error, "The deployment failed.")); }
   finally { busy = false; renderDeployButton(); }
@@ -180,13 +182,13 @@ function renderWallet() {
   const label = wallet.account ? `${wallet.account.slice(0, 6)}…${wallet.account.slice(-4)}` : "Connect";
   walletButton.querySelector("span")!.textContent = label;
   walletButton.classList.toggle("connected", Boolean(wallet.account));
-  networkLabel.textContent = `${selectedViewer ? `Revise ${short(selectedViewer)}` : "New HTML"} · ${chainName(wallet.selectedChainId)}`;
+  networkLabel.textContent = `${target[0] ? `Revise ${short(target[0])}` : "New HTML"} · ${chainName(target[1] || wallet.selectedChainId)}`;
   renderDeployButton();
 }
 
 function renderWalletPanel() {
   chainSelect.value = String(wallet.selectedChainId);
-  rpcSelect.innerHTML = wallet.chain.rpcs.map((url, index) => `<option value="${index}">${new URL(url).hostname}</option>`).join("");
+  rpcSelect.innerHTML = wallet.chain[3].map((url, index) => `<option value="${index}">${new URL(url).hostname}</option>`).join("");
   rpcSelect.value = String(wallet.rpcIndex);
   walletAccount.textContent = wallet.account ? `${wallet.account} · ${chainName(wallet.chainId)}` : "Select a wallet provider.";
   disconnectButton.hidden = !wallet.account;
@@ -200,7 +202,8 @@ function renderWalletPanel() {
   }
   for (const provider of providers) {
     const button = document.createElement("button");
-    button.innerHTML = `<i></i><span></span><b>→</b>`;
+    button.className = "spread";
+    button.innerHTML = `<span></span><b>→</b>`;
     button.querySelector("span")!.textContent = provider.name;
     button.addEventListener("click", () => void connectProvider(provider.id));
     providerList.append(button);
@@ -208,18 +211,18 @@ function renderWalletPanel() {
 }
 
 function renderDeployButton() {
+  const chain = target[1] || wallet.selectedChainId;
   deployButton.disabled = !html || busy;
-  deployLabel.textContent = busy ? "Wait…" : !html ? "Publish" : !wallet.account ? "Connect wallet" : wallet.chainId !== wallet.selectedChainId ? `Change to ${chainName(wallet.selectedChainId)}` : selectedViewer ? "Revise HTML" : "Publish HTML";
+  deployLabel.textContent = busy ? "Wait…" : !html ? "Publish" : !wallet.account ? "Connect wallet" : wallet.chainId !== chain ? `Change to ${chainName(chain)}` : target[0] ? "Revise HTML" : "Publish HTML";
 }
 
 function restoreViewers(): SavedViewer[] { try { return JSON.parse(localStorage.getItem("dra.gd.viewers") || "[]"); } catch { return []; } }
 function renderSites() {
-  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${address === selectedViewer ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><span>${short(address)} · ${chainName(chain)}</span><button name="history">Revisions</button><button name="target">${address === selectedViewer ? "Clear" : "Update"}</button><div class="revisions" hidden></div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
+  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${isTarget(address, chain) ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><span>${short(address)} · ${chainName(chain)}</span><button name="history">Revisions</button><button name="target">${isTarget(address, chain) ? "Clear" : "Update"}</button><div class="revisions" hidden></div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
 }
 function saveViewer(address: string, chain = wallet.selectedChainId) {
-  viewers = [[address, chain], ...viewers.filter(([viewer]) => viewer.toLowerCase() !== address.toLowerCase())];
+  viewers = [[address, chain], ...viewers.filter(([viewer, savedChain]) => viewer.toLowerCase() !== address.toLowerCase() || savedChain !== chain)];
   localStorage.setItem("dra.gd.viewers", JSON.stringify(viewers));
-  selectedViewer = address;
   renderSites();
 }
 
@@ -230,9 +233,12 @@ async function pageAction(event: Event) {
   const address = row.dataset.v!;
   const chain = Number(row.dataset.chain);
   if (button.name === "target") {
-    selectedViewer = selectedViewer === address ? "" : address;
+    target = isTarget(address, chain) ? ["", 0] : [address, chain];
     renderSites(); renderWallet();
-    if (selectedViewer) void loadViewer(address, chain);
+    if (target[0]) {
+      try { await wallet.switchChain(chain); }
+      catch (error) { setError(readError(error, "Cannot change the network.")); }
+    }
     return;
   }
   const box = row.querySelector<HTMLElement>(".revisions")!;
@@ -242,54 +248,55 @@ async function pageAction(event: Event) {
     try {
       const result = await readSite(address, chain, VERSION_SELECTOR);
       const count = Math.min(Number(BigInt(result)), 100);
-      box.innerHTML = Array.from({ length: count }, (_, index) => `<button name="version" value="${count - index}">v${count - index}</button>`).join("");
+      box.innerHTML = Array.from({ length: count }, (_, index) => `<a href="${viewURL(address, chain, count - index)}">v${count - index}</a>`).join("");
     } catch { box.textContent = "Cannot read revisions."; }
-  } else if (button.name === "version") {
-    previewState.innerHTML = `<i></i> Read revision ${button.value}…`;
-    try {
-      const data = VERSION_HTML_SELECTOR + BigInt(button.value).toString(16).padStart(64, "0");
-      showHTML(decodeString(await readSite(address, chain, data)), `${chainName(chain)} · v${button.value}`);
-    } catch { previewState.innerHTML = "<i></i> Cannot read revision"; }
   }
 }
 
 async function readSite(address: string, chainId: number, data: string) {
-  const chain = CHAINS.find((item) => item.id === chainId);
-  if (!chain) throw new Error("The network is not supported.");
-  const urls = chain.id === wallet.selectedChainId ? [wallet.rpcUrl, ...chain.rpcs] : chain.rpcs;
+  const chain = getChain(chainId);
+  if (!chain) throw new Error("Unsupported network.");
+  const urls = chain[0] === wallet.selectedChainId ? [wallet.rpcUrl, ...chain[3]] : chain[3];
   for (const url of [...new Set(urls)]) {
     try { return await wallet.readAt<string>(url, "eth_call", [{ to: address, data }, "latest"]); } catch { /* Try another RPC. */ }
   }
-  throw new Error("The RPC cannot read HTMLViewer.");
+  throw new Error("The RPC cannot read this page.");
 }
 
 function showHTML(source: string, label: string) {
   preview.srcdoc = source; preview.hidden = false; emptyPreview.hidden = true;
-  previewState.innerHTML = `<i></i> ${label}`;
+  previewState.textContent = label;
 }
 
 function rank(chainId: number, hint: number) { return chainId === hint ? 0 : chainId === wallet.selectedChainId ? 1 : 2; }
 function decodeString(data: string) {
-  if (!/^0x[0-9a-f]*$/i.test(data) || data.length < 130) throw new Error("The ABI response is not valid.");
+  if (!/^0x[0-9a-f]*$/i.test(data) || data.length < 130) throw new Error("The ABI response is invalid.");
   const hex = data.slice(2);
   const offset = Number(BigInt(`0x${hex.slice(0, 64)}`)) * 2;
   const length = Number(BigInt(`0x${hex.slice(offset, offset + 64)}`));
-  if (!Number.isSafeInteger(length) || length > 1_000_000 || hex.length < offset + 64 + length * 2) throw new Error("The HTML length is not valid.");
+  if (!Number.isSafeInteger(length) || length > 1_000_000 || hex.length < offset + 64 + length * 2) throw new Error("The HTML length is invalid.");
   const bytes = new Uint8Array(length);
   for (let i = 0; i < length; i++) bytes[i] = parseInt(hex.slice(offset + 64 + i * 2, offset + 66 + i * 2), 16);
   return new TextDecoder().decode(bytes);
 }
 function short(address: string) { return `${address.slice(0, 6)}…${address.slice(-4)}`; }
 function validAddress(value: string) { return /^0x[0-9a-f]{40}$/i.test(value) && !/^0x0{40}$/i.test(value); }
-function chainName(id: number) { return CHAINS.find((chain) => chain.id === id)?.name || `chain ${id}`; }
+function isTarget(address: string, chain: number) { return target[0] === address && target[1] === chain; }
+function viewURL(address: string, chain: number, version = 0) {
+  const params = new URLSearchParams(location.search);
+  params.set("viewer", address); params.set("chain", String(chain));
+  if (version) params.set("version", String(version)); else params.delete("version");
+  return `${location.pathname}?${params}${location.hash}`;
+}
+function chainName(id: number) { return getChain(id)?.[1] || `chain ${id}`; }
 function clearStatus() { status.textContent = ""; status.classList.remove("error"); }
 function setError(message: string) { status.textContent = message; status.classList.add("error"); }
 function readError(error: unknown, fallback: string) {
   const item = error as { shortMessage?: string; message?: string };
   return item?.shortMessage || item?.message || fallback;
 }
-function required<T extends Element>(selector: string): T {
-  const element = document.querySelector<T>(selector);
-  if (!element) throw new Error(`A required element is missing: ${selector}`);
-  return element;
+function required<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing element: ${id}`);
+  return element as T;
 }

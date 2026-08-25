@@ -5,61 +5,54 @@
     <meta name="viewport" content="width=device-width">
     <meta name="description" content="Publish HTML on Ethereum.">
     <title>dra.gd — Publish HTML on Ethereum</title>
-    <script type="module" crossorigin src="./assets/index-CIGYRb_z.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-ByIc4hsx.css">
+    <script type="module" crossorigin src="./assets/index-mc_1MYqp.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/styles-D_dvRYQi.css">
   </head>
-  <body>
-    <header class="nav">
-      <a class="wordmark" href="./" aria-label="dra.gd home">dra.gd</a>
-      <button id="wallet-button"><i></i><span>Connect</span></button>
+  <body class="full column spread">
+    <header class="nav spread">
+      <div class="wordmark"><a href="./" aria-label="dra.gd home">dra.gd</a> / Publish</div>
+      <button id="wallet-button"><span>Connect</span></button>
     </header>
 
     <aside id="wallet-panel" hidden>
-      <div class="wallet-panel-head"><strong>Wallet</strong><button id="wallet-close" aria-label="Close">×</button></div>
+      <div class="wallet-panel-head spread"><strong>Wallet</strong><button id="wallet-close" aria-label="Close">×</button></div>
       <div id="wallet-account">The wallet is not connected.</div>
       <label class="wallet-field">Network<select id="chain-select"></select></label>
       <label class="wallet-field">Read RPC<select id="rpc-select"></select></label>
       <div id="rpc-state">The public RPC reads data. The wallet sends transactions.</div>
-      <div id="provider-list"></div>
+      <div id="provider-list" class="stack"></div>
       <button id="disconnect-button" hidden>Disconnect</button>
     </aside>
 
-    <main>
-      <section class="hero">
-        <p>Publish one self-contained HTML file on Ethereum.</p>
-      </section>
-
-      <section class="workspace" aria-label="HTML publisher">
+    <main class="column fill">
+      <section class="workspace fill" aria-label="HTML publisher">
         <div class="panel publish-panel">
-          <label id="dropzone" for="file-input">
-            <input id="file-input" type="file" accept=".html,text/html">
-            <span class="upload-icon" aria-hidden="true">↑</span>
-            <strong id="file-title">Drop an HTML file here</strong>
-            <span id="file-subtitle">or select a file</span>
-          </label>
+          <div id="dropzone">
+            <textarea id="html-input" aria-label="HTML source" spellcheck="false" placeholder="Drop an HTML file here or write HTML"></textarea>
+            <label for="file-input">Open file<input id="file-input" type="file" accept=".html,text/html"></label>
+          </div>
           <div class="meter-row" aria-live="polite"><div class="meter"><span id="meter-fill"></span></div><span id="byte-count">0 / 24,576 B</span></div>
 
           <p id="network-label"></p>
-          <button id="deploy-button" disabled><span id="deploy-label">Publish</span><span aria-hidden="true">↗</span></button>
+          <button id="deploy-button" class="spread" disabled><span id="deploy-label">Publish</span><span aria-hidden="true">↗</span></button>
           <p id="status" role="status"></p>
-
-          <section class="pages"><h2>My pages</h2><div id="viewer-list"></div></section>
         </div>
 
         <div class="panel preview-panel">
-          <form id="viewer-form">
-            <span class="contract-prefix">web3://</span>
+          <div id="viewer-form">
+            <span class="mobile-hide">web3://</span>
             <input id="viewer-input" aria-label="HTMLViewer address" autocomplete="off" spellcheck="false" placeholder="HTMLViewer address">
-            <button>Load</button>
-            <span id="preview-state"><i></i> No preview</span>
-          </form>
+            <span id="preview-state">No preview</span>
+          </div>
           <div id="empty-preview"><p>Select an HTML file or enter<br>an HTMLViewer address.</p></div>
           <iframe id="preview" title="Local HTML preview" sandbox="allow-scripts" hidden></iframe>
         </div>
+
+        <section class="pages section"><h2>My pages</h2><div id="viewer-list"></div></section>
       </section>
 
     </main>
 
-    <footer><nav><a href="./gateway.html">Gateway</a><a href="./factory.html">Factory</a><a href="./AGENTS.md">Agents</a></nav><nav><a href="?viewer=0x000000000A4A4F895734cF70700b6F84AadbcA6C&chain=1">zSwap</a><a href="https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787">Etherscan</a><a href="https://x.com/prnth_">Support</a></nav></footer>
+    <footer class="spread"><nav><a href="./gateway.html">Gateway</a><a href="./factory.html">Factory</a><a href="./AGENTS.md">Agents</a></nav><nav><a href="?viewer=0x000000000A4A4F895734cF70700b6F84AadbcA6C&chain=1">zSwap</a><a href="?viewer=0xe23d1d8f3793e6ea802f59a7e555328ded96885a&chain=42161">dra.gd</a><a href="https://etherscan.io/address/0xff228259deeedba7047c758cf5b798bdb0f70787">Etherscan</a><a href="https://x.com/prnth_">Support</a></nav></footer>
   </body>
 </html>

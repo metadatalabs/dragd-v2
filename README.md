@@ -122,7 +122,7 @@ Call `html()` on an `HTMLViewer` contract with an Ethereum RPC.
 
 To revise HTML, first call `deployHTML(bytes)` on HTMLFactory. Then the HTMLViewer owner calls `setHTML(newHTMLAddress)`. Each HTMLViewer provides its version history through `html(version)`. The design does not use a shared registry or a canonical singleton.
 
-After publication, dra.gd stores the HTMLViewer address and chain ID in browser local storage. A reload restores the page in **My pages**. Select **Revisions** to view a past version. Select a version number to load its HTML in the preview. Select **Update** to use the HTMLViewer as the current revision target. Select **Clear** to publish new HTML.
+After publication, dra.gd stores each HTMLViewer address and chain ID in browser local storage. A reload restores pages from all supported chains in **My pages**. Each `(chain ID, address)` pair is independent. Select **Revisions** to view a page's past versions. Select **Update** to use that HTMLViewer and its network as the revision target. Select **Clear** to create a new page.
 
 A revision requires two wallet confirmations. The first confirmation deploys the new HTML contract. The second confirmation updates HTMLViewer. The local history stays on the device. It does not contain keys or private data.
 

@@ -12,6 +12,7 @@ for (const match of [...html.matchAll(/<link rel="stylesheet" crossorigin href="
 
 for (const match of [...html.matchAll(/<script type="module" crossorigin src="([^"]+)"><\/script>/g)]) {
   const js = await readFile(resolve(docs, match[1].replace(/^\//, "")), "utf8");
+  if (/\bimport(?:[^;]*from)?["']|\bimport\(/.test(js)) throw new Error("The onchain build has an external JavaScript chunk.");
   html = html.replace(match[0], `<script>${js}</script>`);
 }
 
