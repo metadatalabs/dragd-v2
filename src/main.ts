@@ -224,7 +224,7 @@ function renderDeployButton() {
 
 function restoreViewers(): SavedViewer[] { try { return JSON.parse(localStorage.getItem("dra.gd.viewers") || "[]"); } catch { return []; } }
 function renderSites() {
-  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${isTarget(address, chain) ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><span>${short(address)} · ${chainName(chain)}</span><a href="${runnerURL(address, chain)}">link</a><button name="history">Revisions</button><button name="target">${isTarget(address, chain) ? "Clear" : "Update"}</button><div class="revisions" hidden>Loading…</div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
+  viewerList.innerHTML = viewers.length ? viewers.map(([address, chain]) => `<div class="page${isTarget(address, chain) ? " selected" : ""}" data-v="${address}" data-chain="${chain}"><a href="${viewURL(address, chain)}">${short(address)} · ${chainName(chain)}</a><a href="${runnerURL(address, chain)}">🔗</a><button name="history">Revisions</button><button name="target">${isTarget(address, chain) ? "Clear" : "Update"}</button><div class="revisions" hidden>Loading…</div></div>`).join("") : `<p class="empty-pages">No saved pages.</p>`;
 }
 function saveViewer(address: string, chain = wallet.selectedChainId) {
   viewers = [[address, chain], ...viewers.filter(([viewer, savedChain]) => viewer.toLowerCase() !== address.toLowerCase() || savedChain !== chain)];
@@ -233,14 +233,10 @@ function saveViewer(address: string, chain = wallet.selectedChainId) {
 }
 
 async function pageAction(event: Event) {
-  const clicked = event.target as Element, row = clicked.closest<HTMLElement>("[data-v]");
-  if (!row || clicked.closest("a")) return;
+  const button = (event.target as Element).closest<HTMLButtonElement>("button"), row = button?.closest<HTMLElement>("[data-v]");
+  if (!button || !row) return;
   const address = row.dataset.v!;
   const chain = Number(row.dataset.chain);
-  const revision = clicked.closest<HTMLElement>("[data-n]");
-  if (revision) { location.href = viewURL(address, chain, Number(revision.dataset.n)); return; }
-  const button = clicked.closest<HTMLButtonElement>("button");
-  if (!button) { if (!clicked.closest(".revisions")) location.href = viewURL(address, chain); return; }
   if (button.name === "target") {
     target = isTarget(address, chain) ? ["", 0] : [address, chain];
     renderSites(); renderWallet();
@@ -258,7 +254,7 @@ async function pageAction(event: Event) {
 async function renderRevisions(box: HTMLElement, address: string, chain: number) {
   try {
     const count = Number(BigInt(await readSite(address, chain, VERSION_SELECTOR)));
-    box.innerHTML = Array.from({ length: count }, (_, index) => { const version = count - index; return `<div data-n="${version}">v${version}${index ? "" : " · latest"}<a href="${runnerURL(address, chain, version)}">permalink</a></div>`; }).join("");
+    box.innerHTML = Array.from({ length: count }, (_, index) => { const version = count - index; return `<div><a href="${viewURL(address, chain, version)}">v${version}${index ? "" : " · latest"}</a><a href="${runnerURL(address, chain, version)}">permalink</a></div>`; }).join("");
   } catch { box.textContent = "Cannot read revisions."; }
 }
 

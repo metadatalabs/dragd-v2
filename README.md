@@ -31,7 +31,7 @@ Open `/factory.html` to connect MetaMask and deploy HTMLFactory. The build gener
 
 The preview bar reads an HTMLViewer. Enter its address. You can share a URL such as `?address=0x…`; Ethereum is the default, so `chain` is only included for other networks.
 
-Use [`examples/hello.html`](examples/hello.html) to test the upload procedure.
+Use [`examples/hello.html`](examples/hello.html) to test the upload procedure, or [`examples/page-generator.html`](examples/page-generator.html) to create a profile with links and wallet tips.
 
 ## Generate a viewer gateway
 

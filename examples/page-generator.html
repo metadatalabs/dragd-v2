@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Page generator</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;color:#222;background:#77a;font:14px Geneva,Arial,sans-serif}button,input,textarea{font:inherit;color:inherit;border:1px solid #999;background:#eee}header,main{max-width:1100px;margin:auto}header{padding:24px;color:#fff;font-size:20px;font-weight:700}main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;background:#eee;border:1px solid #222}.editor{padding:22px;border-right:1px solid #222}.preview{min-height:700px;background:#ccc}.preview iframe{width:100%;height:100%;min-height:700px;border:0;background:#fff}h1{margin:0 0 20px}h2{margin:24px 0 8px;font-size:15px}label{display:grid;gap:5px;margin:10px 0}input,textarea,button{padding:9px}textarea{min-height:90px;resize:vertical}#css{min-height:240px;font:12px/1.4 monospace}.row{display:grid;grid-template-columns:1fr 1.5fr auto;gap:5px;margin:5px 0}.row input{min-width:0}.row button{padding:5px 9px}.spread{display:flex;align-items:center;justify-content:space-between;gap:8px}.wallet{grid-template-columns:1fr auto}.tips{grid-template-columns:repeat(3,1fr)}#download{width:100%;margin-top:18px;background:#222;color:#fff}#size{font:12px monospace}.error{color:#933}@media(max-width:760px){main{grid-template-columns:1fr}.editor{border:0;border-bottom:1px solid}.preview,.preview iframe{min-height:560px}}
+  </style>
+</head>
+<body>
+  <header>dra.gd / Page generator</header>
+  <main>
+    <section class="editor">
+      <h1>Create a profile</h1>
+      <label>Name<input id="name" value="Your name" maxlength="80"></label>
+      <label>Bio<textarea id="bio" maxlength="400">A short introduction goes here.</textarea></label>
+
+      <h2>CSS</h2>
+      <textarea id="css" aria-label="Page CSS" spellcheck="false">:root{
+  --page:#effbea;
+  --panel:#fff;
+  --paper:#fffef1;
+  --header:#bddbb5;
+  --header-text:#315b16;
+  --accent:#315b0b;
+  --border:#557d32;
+  --link:#00e;
+  --text:#000;
+}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;padding:16px;color:var(--text);background:var(--page);font:16px Arial,sans-serif}
+body:before{content:"";display:block;max-width:688px;margin:0 auto 16px;border-top:1px solid #aab}
+main{width:min(100%,656px);margin:auto}
+h1{margin:0;padding:2px 5px;border:1px solid var(--border);color:var(--header-text);background:var(--header);font-size:20px;line-height:1.2}
+p{margin:0;padding:10px 16px;border:1px solid var(--border);border-top:0;background:var(--panel);white-space:pre-wrap}
+.links{display:grid;margin:32px;border:1px solid #888;background:var(--paper)}
+.link{padding:8px;text-align:center;border-bottom:1px solid #bbb}
+.link:last-child{border:0}
+a.link{color:var(--link);text-decoration:underline}
+.tip{padding:0 16px 12px;border:1px solid #a33;background:var(--paper)}
+.tip strong{display:block;margin:0 -16px 12px;padding:2px 5px;color:#fff;background:var(--accent);font-size:18px}
+.amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+button,input{width:100%;padding:9px;border:1px solid #888;color:inherit;background:var(--panel);font:inherit}
+.amounts button.selected,#send{color:#fff;background:var(--accent)}
+input{margin:7px 0}
+#status{min-height:24px;font-size:13px}
+@media(max-width:520px){body{padding:8px}.links{margin:20px 0}}</textarea>
+
+      <h2>Links</h2>
+      <div id="links"><div class="row"><input aria-label="Link text" placeholder="Text" value="Website"><input aria-label="Link URL" type="url" placeholder="https://…"><button aria-label="Remove link">×</button></div></div>
+      <button id="add" type="button">+ Add link</button>
+
+      <h2>Tips</h2>
+      <label>Recipient wallet<div class="row wallet"><input id="recipient" placeholder="0x…" spellcheck="false"><button id="wallet" type="button">Use wallet</button></div></label>
+      <label>Three ETH options<div class="row tips"><input class="amount" type="number" min="0" step="any" value="0.001"><input class="amount" type="number" min="0" step="any" value="0.005"><input class="amount" type="number" min="0" step="any" value="0.01"></div></label>
+
+      <div class="spread"><span id="size"></span><span id="status"></span></div>
+      <button id="download" type="button">Download profile.html</button>
+    </section>
+    <section class="preview"><iframe id="preview" title="Generated profile preview" sandbox="allow-scripts"></iframe></section>
+  </main>
+  <script>
+    const q=s=>document.querySelector(s),links=q("#links"),preview=q("#preview"),status=q("#status"),wallets=[];
+    addEventListener("eip6963:announceProvider",e=>wallets.includes(e.detail.provider)||wallets.push(e.detail.provider));
+    dispatchEvent(new Event("eip6963:requestProvider"));
+    const remove=e=>{e.currentTarget.parentElement.remove();render()};links.querySelector("button").onclick=remove;
+    q("#add").onclick=()=>{links.insertAdjacentHTML("beforeend",'<div class="row"><input aria-label="Link text" placeholder="Text"><input aria-label="Link URL" type="url" placeholder="https://…"><button aria-label="Remove link">×</button></div>');links.lastElementChild.querySelector("button").onclick=remove;render()};
+    document.querySelector(".editor").oninput=render;
+    q("#wallet").onclick=async()=>{try{const p=wallets[0]||window.ethereum;if(!p)throw Error("No wallet found");q("#recipient").value=(await p.request({method:"eth_requestAccounts"}))[0]||"";render()}catch(e){message(e.message,1)}};
+    q("#download").onclick=()=>{const html=build(),a=document.createElement("a"),url=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.href=url;a.download="profile.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1e3)};
+    function message(text,bad=0){status.textContent=text;status.className=bad?"error":""}
+    function escapeHTML(value){return value.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c])}
+    function cleanURL(value){try{const url=new URL(value);return /^https?:$/.test(url.protocol)?url.href:""}catch{return""}}
+    function build(){
+      const css=q("#css").value,name=escapeHTML(q("#name").value.trim()||"Profile"),bio=escapeHTML(q("#bio").value.trim()),recipient=q("#recipient").value.trim(),amounts=[...document.querySelectorAll(".amount")].map(x=>x.value).filter(x=>Number(x)>0),items=[...links.children].map(row=>{const input=row.querySelectorAll("input"),url=cleanURL(input[1].value.trim()),label=escapeHTML(input[0].value.trim());return label?(url?`<a class="link" href="${escapeHTML(url)}">${label}</a>`:`<span class="link">${label}</span>`):""}).join("");
+      const to=/^0x[0-9a-f]{40}$/i.test(recipient)?recipient:"";
+      return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="${bio.slice(0,150)}"><title>${name}</title><style>${css}</style></head><body><main><h1>${name}</h1><p>${bio}</p><nav class="links">${items}</nav>${to?`<section class="tip"><strong>Send a tip</strong><div class="amounts">${amounts.slice(0,3).map(x=>`<button data-amount="${x}">${x} ETH</button>`).join("")}</div><input id="custom" type="number" min="0" step="any" placeholder="Custom ETH amount"><button id="send">Connect wallet &amp; tip</button><div id="status"></div></section>`:""}</main><script>const TO=${JSON.stringify(to)},providers=[];addEventListener("eip6963:announceProvider",e=>providers.includes(e.detail.provider)||providers.push(e.detail.provider));dispatchEvent(new Event("eip6963:requestProvider"));const input=document.querySelector("#custom"),status=document.querySelector("#status");document.querySelector(".amounts")?.addEventListener("click",e=>{if(e.target.dataset.amount){input.value=e.target.dataset.amount;document.querySelectorAll(".amounts button").forEach(b=>b.classList.toggle("selected",b===e.target))}});document.querySelector("#send")?.addEventListener("click",async()=>{try{const p=providers[0]||window.ethereum;if(!p)throw Error("No wallet found");const value=wei(input.value),accounts=await p.request({method:"eth_requestAccounts"});if(!accounts[0])throw Error("No account selected");await p.request({method:"wallet_switchEthereumChain",params:[{chainId:"0x1"}]});status.textContent="Confirm the tip in your wallet";const hash=await p.request({method:"eth_sendTransaction",params:[{from:accounts[0],to:TO,value:"0x"+value.toString(16)}]});status.textContent="Tip sent · "+hash}catch(e){status.textContent=e.message||"Tip failed"}});function wei(value){if(!/^\\d+(\\.\\d{0,18})?$/.test(value)||Number(value)<=0)throw Error("Enter a valid tip");const parts=value.split(".");return BigInt(parts[0]+(parts[1]||"").padEnd(18,"0"))}<\/script></body></html>`;
+    }
+    function render(){const html=build(),bytes=new TextEncoder().encode(html).length;preview.srcdoc=html;q("#size").textContent=bytes.toLocaleString()+" / 24,576 B";q("#download").disabled=bytes>24576;message(bytes>24576?"Too large":"")}
+    render();
+  </script>
+</body>
+</html>
